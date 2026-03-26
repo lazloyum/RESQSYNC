@@ -1,0 +1,658 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RES-QSYNC Offline First Demo</title>
+  <link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@400;500;600;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles (1).css">
+</head>
+<body>
+  <div class="demo-panel">
+    <div class="demo-panel-top">
+      <div class="demo-panel-title"></div>
+      <div class="status-chip online" id="externalDemoChip">
+        <span class="dot"></span>
+        <span id="externalDemoChipText">Online</span>
+      </div>
+    </div>
+    <div class="demo-panel-sub"></div>
+    <div class="demo-row">
+      <button class="demo-switch-btn active-online" id="btnOnline" onclick="setConnection(true)">Go Online</button>
+      <button class="demo-switch-btn" id="btnOffline" onclick="setConnection(false)">Go Offline</button>
+      <button class="demo-switch-btn" id="btnPoorConn" onclick="setPoorConnection()">Poor Signal</button>
+      <button class="demo-dispatch-btn" id="externalDispatchBtn" onclick="triggerIncomingDispatch()">Send Dispatch</button>
+    </div>
+  </div>
+
+  <div class="iphone-wrap">
+    <div class="iphone-shell"></div>
+
+    <div class="iphone-screen">
+      <div class="notch"></div>
+
+      <div class="status-bar">
+        <div class="sb-time">9:41</div>
+        <div class="sb-icons">
+          <span class="status-icon" id="signalIcon">
+            <svg width="16" height="12" viewBox="0 0 16 12">
+              <rect x="0" y="3" width="3" height="9" rx="1"/>
+              <rect x="4.5" y="2" width="3" height="10" rx="1"/>
+              <rect x="9" y="0" width="3" height="12" rx="1"/>
+              <rect x="13.5" y="0" width="2.5" height="12" rx="1" opacity="0.3"/>
+            </svg>
+          </span>
+          <span class="status-icon" id="wifiIcon">
+            <svg width="16" height="12" viewBox="0 0 20 14">
+              <path d="M10 2.5C13.2 2.5 16.1 3.9 18 6.2L19.5 4.7C17.2 2 13.8 0.5 10 0.5C6.2 0.5 2.8 2 0.5 4.7L2 6.2C3.9 3.9 6.8 2.5 10 2.5Z"/>
+              <path d="M10 6C12.2 6 14.2 7 15.5 8.6L17 7.1C15.3 5.1 12.8 4 10 4C7.2 4 4.7 5.1 3 7.1L4.5 8.6C5.8 7 7.8 6 10 6Z"/>
+              <circle cx="10" cy="12" r="2"/>
+            </svg>
+          </span>
+          <span class="status-icon" id="batteryIcon">
+            <svg width="24" height="12" viewBox="0 0 24 12">
+              <rect x="0" y="1" width="21" height="10" rx="3" stroke-width="1.2" stroke="currentColor" fill="none"/>
+              <rect x="21.5" y="3.5" width="2" height="5" rx="1" fill="currentColor"/>
+              <rect x="1.5" y="2.5" width="15" height="7" rx="1.5" fill="currentColor"/>
+            </svg>
+          </span>
+        </div>
+      </div>
+
+      <!-- Auth Screen -->
+      <div class="auth-screen" id="authScreen">
+        <div class="auth-top">
+          <div class="auth-logo">🚑</div>
+          <div class="auth-title">RES-QSYNC</div>
+          <div class="auth-sub">Secure responder access for incident monitoring and offline-first dispatch updates.</div>
+        </div>
+        <div class="auth-card">
+          <div class="auth-card-title">Sign In</div>
+          <div class="auth-card-sub">Sign in once and your session will stay saved on this device.</div>
+          <div class="auth-field">
+            <label class="auth-label" for="loginUser">Responder ID</label>
+            <input class="auth-input" id="loginUser" type="text" placeholder="Enter responder ID" autocomplete="username" />
+          </div>
+          <div class="auth-field">
+            <label class="auth-label" for="loginPass">Password</label>
+            <input class="auth-input" id="loginPass" type="password" placeholder="Enter password" autocomplete="current-password" />
+          </div>
+          <div class="auth-error" id="loginError"></div>
+          <button class="auth-btn" onclick="handleLogin()">Sign In</button>
+          <div class="auth-note">Your login will remain saved unless local storage is cleared.</div>
+        </div>
+      </div>
+
+      <!-- Top Banner -->
+      <div class="top-banner" id="topBanner">
+        <div class="banner-left">
+          <div class="banner-title" id="bannerTitle">Now Online</div>
+          <div class="banner-sub" id="bannerSub">Connection restored. Refreshing dispatch status...</div>
+        </div>
+        <div class="status-chip online" id="connectionChip">
+          <span class="dot"></span>
+          <span id="connectionChipText">Online</span>
+        </div>
+      </div>
+
+      <!-- Poor Connection Banner -->
+      <div class="poor-banner" id="poorBanner">
+        <span class="poor-icon">📶</span>
+        <div class="poor-text">
+          <div class="poor-title">Weak Connection Detected</div>
+          <div class="poor-sub" id="poorBannerSub">Retrying... requests may be slow</div>
+        </div>
+      </div>
+
+      <div class="app-root hidden" id="appShell">
+
+        <!-- HOME SCREEN -->
+        <div id="screen-home" class="screen active">
+          <div class="scroll-area" id="homeScroll">
+
+            <!-- Active Dispatch View -->
+            <div id="activeDispatchSection" class="hidden">
+              <div class="home-header">
+                <div class="header-top">
+                  <div class="app-brand">
+                    <div class="brand-logo">🚑</div>
+                    <div>
+                      <div class="brand-name">RES-QSYNC</div>
+                      <div class="brand-sub">Offline-First Responder System</div>
+                    </div>
+                  </div>
+                  <div class="header-actions">
+                    <div class="icon-btn" onclick="navTo('profile')">👤</div>
+                  </div>
+                </div>
+
+                <div class="incident-alert">
+                  <div class="incident-row">
+                    <div class="incident-title">Active Dispatch</div>
+                    <div class="priority-pill" id="activePriorityPill">⚡ High</div>
+                  </div>
+                  <div class="incident-type" id="activeIncidentType">Medical Emergency</div>
+                  <div class="incident-loc" id="activeIncidentLoc">📍 Poblacion, Santa Maria, Bulacan</div>
+                </div>
+              </div>
+
+              <!-- Status Steps -->
+              <div class="progress-track">
+                <div class="progress-label">Incident Status</div>
+                <div class="steps-row" id="stepRow">
+                  <div class="step-dot done">
+                    <div class="step-circle">✓</div>
+                    <div class="step-name">Dispatch</div>
+                  </div>
+                  <div class="step-line done"></div>
+                  <div class="step-dot current">
+                    <div class="step-circle">2</div>
+                    <div class="step-name">En Route</div>
+                  </div>
+                  <div class="step-line"></div>
+                  <div class="step-dot">
+                    <div class="step-circle">3</div>
+                    <div class="step-name">On Scene</div>
+                  </div>
+                  <div class="step-line"></div>
+                  <div class="step-dot">
+                    <div class="step-circle">4</div>
+                    <div class="step-name">Returning</div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Trip Ticket Section -->
+              <div class="section-head">
+                <div class="section-title">Trip Ticket</div>
+                <div class="section-action" id="tripTicketStatusText">Tap to fill up</div>
+              </div>
+
+              <div class="trip-ticket-card" id="tripTicketCard" onclick="openTripTicketModal()">
+                <div class="ticket-preview-row">
+                  <div class="ticket-icon">🎫</div>
+                  <div class="ticket-preview-text">
+                    <div class="ticket-preview-title" id="tripTicketPreviewTitle">Trip Ticket — Not yet filled</div>
+                    <div class="ticket-preview-sub" id="tripTicketPreviewSub">Tap to fill up transport and patient details</div>
+                  </div>
+                  <div class="ticket-chevron">›</div>
+                </div>
+              </div>
+
+              <!-- Patient Chart Section -->
+              <div class="section-head">
+                <div class="section-title">Patient Chart</div>
+                <div class="section-action" onclick="openChartModal()">View / Fill</div>
+              </div>
+
+              <div class="chart-card" onclick="openChartModal()">
+                <div class="chart-preview">
+                  <div class="chart-mock" id="chartMockPreview">
+                    <div class="chart-mock-header">
+                      <div class="chart-mock-logo">🏥</div>
+                      <div>
+                        <div class="chart-mock-title">PATIENT CHART</div>
+                        <div class="chart-mock-sub">Santa Maria MDRRMO</div>
+                      </div>
+                    </div>
+                    <div class="chart-mock-body">
+                      <div class="chart-mock-row">
+                        <span class="chart-field-label">Patient:</span>
+                        <span class="chart-field-val" id="chartPreviewName">—</span>
+                      </div>
+                      <div class="chart-mock-row">
+                        <span class="chart-field-label">Case:</span>
+                        <span class="chart-field-val" id="chartPreviewCase">—</span>
+                      </div>
+                      <div class="chart-mock-row">
+                        <span class="chart-field-label">Diagnosis:</span>
+                        <span class="chart-field-val" id="chartPreviewDx">—</span>
+                      </div>
+                      <div class="chart-mock-row">
+                        <span class="chart-field-label">Vitals:</span>
+                        <span class="chart-field-val" id="chartPreviewVitals">BP: — / PR: — / RR: —</span>
+                      </div>
+                    </div>
+                    <div class="chart-mock-stamp" id="chartMockStamp"></div>
+                  </div>
+                  <div class="chart-overlay-btn">
+                    <span>📋 Fill Up Chart</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Narrative Report -->
+              <div class="section-head">
+                <div class="section-title">Narrative Report</div>
+              </div>
+
+              <div class="narrative-wrap">
+                <textarea
+                  class="narrative-input"
+                  id="narrativeInput"
+                  placeholder="Describe what happened during the response. Include patient condition on arrival, actions taken, patient response to treatment, and transport details..."
+                  rows="5"
+                  oninput="onNarrativeChange()"
+                ></textarea>
+                <div class="narrative-count" id="narrativeCount">0 characters</div>
+              </div>
+
+              <!-- Sync Status -->
+              <div class="spacer"></div>
+              <div class="sync-wrap">
+                <div class="sync-card">
+                  <div class="sync-title">Local Sync Status</div>
+                  <div class="sync-text" id="syncMessage">All changes are synced with the server.</div>
+                  <div class="sync-pill-row" id="syncPills">
+                    <div class="pill synced">Synced</div>
+                  </div>
+                </div>
+              </div>
+              <div class="spacer"></div>
+
+              <!-- Action Buttons -->
+              <div class="btn-row">
+                <button class="btn-secondary" id="nextStatusBtn" onclick="advanceStep()">Mark as On Scene</button>
+                <button class="btn-returning" id="returningBtn" onclick="markReturning()" style="display:none;">🏠 Returning to Base</button>
+              </div>
+              <div class="spacer"></div>
+            </div>
+
+            <!-- Waiting View -->
+            <div class="waiting-wrap" id="waitingWrap">
+              <div class="home-header">
+                <div class="header-top">
+                  <div class="app-brand">
+                    <div class="brand-logo">🚑</div>
+                    <div>
+                      <div class="brand-name">RES-QSYNC</div>
+                      <div class="brand-sub">Offline-First Responder System</div>
+                    </div>
+                  </div>
+                  <div class="header-actions">
+                    <div class="icon-btn" onclick="navTo('profile')">👤</div>
+                  </div>
+                </div>
+
+                <div class="incident-alert">
+                  <div class="incident-row">
+                    <div class="incident-title">Responder Status</div>
+                    <div class="priority-pill" id="waitingStatusBadge" style="background:rgba(29,185,84,0.22);">✔ Available</div>
+                  </div>
+                  <div class="incident-type" id="waitingStateTitle">Waiting for Dispatch</div>
+                  <div class="incident-loc" id="waitingStateSub">📍 Monitoring incoming rescue requests</div>
+                </div>
+              </div>
+
+              <div class="waiting-card">
+                <div class="waiting-icon" id="waitingIcon">📡</div>
+                <div class="waiting-title" id="waitingCardTitle">Waiting for Dispatch</div>
+                <div class="waiting-sub" id="waitingCardSub">Monitoring incoming rescue requests.</div>
+                <div class="waiting-badge" id="waitingBadge">
+                  <span class="waiting-dot"></span>
+                  <span id="waitingBadgeText">Ready to receive dispatch</span>
+                </div>
+              </div>
+
+              <div class="spacer"></div>
+              <div class="sync-wrap">
+                <div class="sync-card">
+                  <div class="sync-title">Session Sync Status</div>
+                  <div class="sync-text" id="waitingSyncMessage">Connected and ready for real-time dispatch monitoring.</div>
+                  <div class="sync-pill-row" id="waitingSyncPills">
+                    <div class="pill synced">Realtime Ready</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- INCIDENTS SCREEN -->
+        <div id="screen-incidents" class="screen">
+          <div class="plain-header">
+            <div class="plain-title">Incidents</div>
+            <div class="search-bar">🔍 Rescue history and pending sync records</div>
+          </div>
+          <div class="filter-row">
+            <button class="filter-chip sel" onclick="filterSel(this, 'all')">All History</button>
+            <button class="filter-chip" onclick="filterSel(this, 'Medical')">Medical</button>
+            <button class="filter-chip" onclick="filterSel(this, 'pending')">Pending Sync</button>
+            <button class="filter-chip" onclick="filterSel(this, 'Resolved')">Completed</button>
+          </div>
+          <div class="scroll-area" id="incidentsScroll">
+            <div class="small-spacer"></div>
+            <div id="incidentsList"></div>
+          </div>
+        </div>
+
+        <!-- PROFILE SCREEN -->
+        <div id="screen-profile" class="screen">
+          <div class="scroll-area" id="profileScroll">
+            <div class="profile-header">
+              <div class="profile-avatar-wrap">
+                <div class="profile-avatar">👨</div>
+                <div class="online-dot state-online" id="profileOnlineDot"></div>
+              </div>
+              <div class="profile-name">Janjan Dela Cruz</div>
+              <div class="profile-role">Senior Emergency Responder</div>
+            </div>
+
+            <div class="profile-stats">
+              <div class="stat-item">
+                <div class="stat-val" id="profileTotalCount">146</div>
+                <div class="stat-lab">Incidents</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-val" id="profileActiveCount">0</div>
+                <div class="stat-lab">Active</div>
+              </div>
+              <div class="stat-item">
+                <div class="stat-val" id="profilePendingCount">0</div>
+                <div class="stat-lab">Pending Sync</div>
+              </div>
+            </div>
+
+            <div class="profile-section-title">Personal Info</div>
+            <div class="list-card">
+              <div class="list-row">
+                <div class="list-icon di-blue">📞</div>
+                <div class="list-text">
+                  <div class="list-label">Contact Number</div>
+                  <div class="list-value">0912 345 6789</div>
+                </div>
+              </div>
+              <div class="list-row">
+                <div class="list-icon di-red">📧</div>
+                <div class="list-text">
+                  <div class="list-label">Email</div>
+                  <div class="list-value">jdelacruz@santamariabdrmmo.ph</div>
+                </div>
+              </div>
+              <div class="list-row">
+                <div class="list-icon di-green">🏢</div>
+                <div class="list-text">
+                  <div class="list-label">Station</div>
+                  <div class="list-value">Santa Maria MDRRMO – Unit 2</div>
+                </div>
+              </div>
+              <div class="list-row">
+                <div class="list-icon di-amber">🪪</div>
+                <div class="list-text">
+                  <div class="list-label">Responder ID</div>
+                  <div class="list-value">SMB-RSP-0024</div>
+                </div>
+              </div>
+            </div>
+
+            <div class="profile-section-title">Certifications</div>
+            <div class="list-card" style="padding:14px 16px;">
+              <div>
+                <span class="cert-chip">✓ BEMS</span>
+                <span class="cert-chip">✓ BLS / CPR</span>
+                <span class="cert-chip">✓ EMT-B</span>
+                <span class="cert-chip">✓ HAZMAT</span>
+                <span class="cert-chip">✓ Rescue Ops</span>
+              </div>
+            </div>
+
+            <div class="profile-section-title">System Settings</div>
+            <div class="list-card">
+              <div class="list-row">
+                <div class="list-icon" style="background:rgba(99,99,102,0.1);">🛰️</div>
+                <div class="list-text">
+                  <div class="list-value">Connection Mode</div>
+                  <div class="list-label" id="profileConnectionLabel">Online · Realtime sync enabled</div>
+                </div>
+              </div>
+              <div class="list-row">
+                <div class="list-icon" style="background:rgba(99,99,102,0.1);">💾</div>
+                <div class="list-text">
+                  <div class="list-value">Offline Storage</div>
+                  <div class="list-label" id="profileStorageLabel">No unsynced local records</div>
+                </div>
+              </div>
+              <div class="list-row">
+                <div class="list-icon" style="background:rgba(99,99,102,0.1);">🌙</div>
+                <div class="list-text">
+                  <div class="list-value">Dark Mode</div>
+                  <div class="list-label">Enable dark interface</div>
+                </div>
+                <label class="switch">
+                  <input type="checkbox" id="darkToggle" onchange="toggleDarkMode()">
+                  <span class="slider"></span>
+                </label>
+              </div>
+            </div>
+            <div class="spacer"></div>
+          </div>
+        </div>
+
+        <!-- Bottom Nav -->
+        <div class="bottom-nav" id="bottomNav">
+          <div class="nav-item active" onclick="navTo('home')" id="nav-home">
+            <div class="nav-icon">🏠</div>
+            <span>Home</span>
+          </div>
+          <div class="nav-item" onclick="navTo('incidents')" id="nav-incidents">
+            <div class="nav-icon">📋</div>
+            <span>Incidents</span>
+          </div>
+          <div class="nav-item" onclick="navTo('profile')" id="nav-profile">
+            <div class="nav-icon">👤</div>
+            <span>Profile</span>
+          </div>
+        </div>
+
+        <!-- Modal Overlay -->
+        <div class="modal-overlay" id="modal">
+          <div class="modal-sheet">
+            <div class="modal-handle"></div>
+            <div id="modalBody">
+              <div class="modal-icon" id="modalIcon">✅</div>
+              <div class="modal-title" id="modalTitle">Title</div>
+              <div class="modal-sub" id="modalSub">Description</div>
+            </div>
+            <div class="modal-actions" id="modalActions"></div>
+          </div>
+        </div>
+
+        <!-- Trip Ticket Modal -->
+        <div class="modal-overlay" id="tripTicketModal">
+          <div class="modal-sheet modal-sheet-tall">
+            <div class="modal-handle"></div>
+            <div class="modal-form-header">
+              <div class="modal-form-title">🎫 Trip Ticket</div>
+              <div class="modal-form-sub">Transport and patient information</div>
+            </div>
+            <div class="form-scroll" id="tripTicketFormScroll">
+              <div class="form-section-label">Transport Details</div>
+              <div class="form-field">
+                <label class="form-label">Date</label>
+                <input class="form-input" id="tt_date" type="date" />
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label class="form-label">Time of Departure</label>
+                  <input class="form-input" id="tt_timeDepart" type="time" />
+                </div>
+                <div class="form-field">
+                  <label class="form-label">Time of Arrival</label>
+                  <input class="form-input" id="tt_timeArrive" type="time" />
+                </div>
+              </div>
+              <div class="form-field">
+                <label class="form-label">Case / Purpose</label>
+                <input class="form-input" id="tt_case" type="text" placeholder="e.g. Medical Transport, Emergency" />
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label class="form-label">Priority</label>
+                  <select class="form-input" id="tt_priority">
+                    <option value="High">⚡ High – Emergency</option>
+                    <option value="Medium">🔶 Medium</option>
+                    <option value="Low" selected>🟢 Low – Transport</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label class="form-label">Ambulance Plate No.</label>
+                  <input class="form-input" id="tt_plate" type="text" placeholder="e.g. SMB-0012" />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label class="form-label">From</label>
+                  <input class="form-input" id="tt_from" type="text" placeholder="Origin / Pickup" />
+                </div>
+                <div class="form-field">
+                  <label class="form-label">To</label>
+                  <input class="form-input" id="tt_to" type="text" placeholder="Destination" />
+                </div>
+              </div>
+
+              <div class="form-section-label">Patient Information</div>
+              <div class="form-field">
+                <label class="form-label">Patient Name</label>
+                <input class="form-input" id="tt_patientName" type="text" placeholder="Full name" />
+              </div>
+              <div class="form-field">
+                <label class="form-label">Patient Address</label>
+                <input class="form-input" id="tt_address" type="text" placeholder="Barangay, Municipality" />
+              </div>
+              <div class="form-field">
+                <label class="form-label">Contact Number</label>
+                <input class="form-input" id="tt_contact" type="tel" placeholder="e.g. 0917 123 4567" />
+              </div>
+
+              <div class="form-section-label">Crew & Dispatcher</div>
+              <div class="form-field">
+                <label class="form-label">Driver</label>
+                <input class="form-input" id="tt_driver" type="text" placeholder="Driver name" />
+              </div>
+              <div class="form-field">
+                <label class="form-label">Crew Members</label>
+                <input class="form-input" id="tt_crew" type="text" placeholder="Names separated by comma" />
+              </div>
+              <div class="form-field">
+                <label class="form-label">Dispatcher</label>
+                <input class="form-input" id="tt_dispatcher" type="text" placeholder="Dispatcher name" />
+              </div>
+              <div class="spacer"></div>
+            </div>
+            <div class="modal-actions">
+              <button class="btn-primary" onclick="saveTripTicket()">Save Trip Ticket</button>
+              <button class="btn-secondary" onclick="closeTripTicketModal()">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Patient Chart Modal -->
+        <div class="modal-overlay" id="chartModal">
+          <div class="modal-sheet modal-sheet-tall">
+            <div class="modal-handle"></div>
+            <div class="modal-form-header">
+              <div class="modal-form-title">🏥 Patient Chart</div>
+              <div class="modal-form-sub">Clinical information and response record</div>
+            </div>
+            <div class="form-scroll">
+              <div class="form-section-label">Patient Info</div>
+              <div class="form-field">
+                <label class="form-label">Patient Name</label>
+                <input class="form-input" id="ch_name" type="text" placeholder="Full name" />
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label class="form-label">Age</label>
+                  <input class="form-input" id="ch_age" type="number" placeholder="Age" />
+                </div>
+                <div class="form-field">
+                  <label class="form-label">Sex</label>
+                  <select class="form-input" id="ch_sex">
+                    <option value="">—</option>
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-field">
+                <label class="form-label">Chief Complaint / Case</label>
+                <input class="form-input" id="ch_complaint" type="text" placeholder="e.g. Chest pain, Trauma, Fainting" />
+              </div>
+              <div class="form-field">
+                <label class="form-label">Diagnosis / Impression</label>
+                <input class="form-input" id="ch_diagnosis" type="text" placeholder="Working diagnosis" />
+              </div>
+
+              <div class="form-section-label">Vital Signs</div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label class="form-label">Blood Pressure</label>
+                  <input class="form-input" id="ch_bp" type="text" placeholder="e.g. 120/80" />
+                </div>
+                <div class="form-field">
+                  <label class="form-label">Pulse Rate</label>
+                  <input class="form-input" id="ch_pr" type="text" placeholder="e.g. 72 bpm" />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label class="form-label">Resp. Rate</label>
+                  <input class="form-input" id="ch_rr" type="text" placeholder="e.g. 18 rpm" />
+                </div>
+                <div class="form-field">
+                  <label class="form-label">O2 Sat</label>
+                  <input class="form-input" id="ch_o2" type="text" placeholder="e.g. 98%" />
+                </div>
+              </div>
+              <div class="form-row-2">
+                <div class="form-field">
+                  <label class="form-label">Temp</label>
+                  <input class="form-input" id="ch_temp" type="text" placeholder="e.g. 36.8°C" />
+                </div>
+                <div class="form-field">
+                  <label class="form-label">GCS</label>
+                  <input class="form-input" id="ch_gcs" type="text" placeholder="e.g. 15/15" />
+                </div>
+              </div>
+
+              <div class="form-section-label">Treatment Given</div>
+              <div class="form-field">
+                <label class="form-label">Interventions / Medications</label>
+                <textarea class="form-input form-textarea" id="ch_treatment" placeholder="e.g. O2 via NRM, IV line established, BLS CPR..."></textarea>
+              </div>
+              <div class="form-field">
+                <label class="form-label">Patient Response</label>
+                <select class="form-input" id="ch_response">
+                  <option value="">— Select —</option>
+                  <option value="Improved">Improved</option>
+                  <option value="Stable">Stable</option>
+                  <option value="Unchanged">Unchanged</option>
+                  <option value="Deteriorated">Deteriorated</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label class="form-label">Disposition</label>
+                <select class="form-input" id="ch_disposition">
+                  <option value="">— Select —</option>
+                  <option value="Transported to Hospital">Transported to Hospital</option>
+                  <option value="Refused Transport">Refused Transport</option>
+                  <option value="Treated on Scene">Treated on Scene</option>
+                  <option value="DOA">DOA</option>
+                </select>
+              </div>
+              <div class="spacer"></div>
+            </div>
+            <div class="modal-actions">
+              <button class="btn-primary" onclick="saveChart()">Save Chart</button>
+              <button class="btn-secondary" onclick="closeChartModal()">Cancel</button>
+            </div>
+          </div>
+        </div>
+
+      </div><!-- end app-root -->
+    </div><!-- end iphone-screen -->
+  </div><!-- end iphone-wrap -->
+
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
